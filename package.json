@@ -1,5 +1,5 @@
 {
-  "name": "ax-lint",
+  "name": "mcp-ax-lint",
   "version": "0.1.0",
   "description": "Check an MCP server's tools against the AX Field Guide's 15 heuristics: findings with evidence, no score.",
   "scripts": {

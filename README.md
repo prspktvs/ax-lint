@@ -15,7 +15,7 @@ Every finding comes with:
 - the heuristic from the free [AX Field Guide](https://spektiv.io/field-guide) that explains why it matters.
 
 ```text
-$ npx ax-lint https://example.com/mcp --probe
+$ npx mcp-ax-lint https://example.com/mcp --probe
 
 WARN  E2     search_refunds: An empty result says nothing about what was searched, so the agent can't tell
              'none exist' from 'wrong scope' or 'search failed'.
@@ -34,11 +34,13 @@ We do check that the rules point at things that matter. See [Does it matter?](#d
 
 ## Use it
 
+The npm package is `mcp-ax-lint`; the command it installs is `ax-lint` (`npm i -g mcp-ax-lint`).
+
 ```text
-npx ax-lint https://your-server.example/mcp           # Streamable HTTP
-npx ax-lint -- node dist/server.js                    # stdio
-npx ax-lint --probe -- node dist/server.js            # also call read-only tools with crafted arguments
-npx ax-lint --format sarif -- node dist/server.js     # for GitHub code scanning (also: --format json)
+npx mcp-ax-lint https://your-server.example/mcp           # Streamable HTTP
+npx mcp-ax-lint -- node dist/server.js                    # stdio
+npx mcp-ax-lint --probe -- node dist/server.js            # also call read-only tools with crafted arguments
+npx mcp-ax-lint --format sarif -- node dist/server.js     # for GitHub code scanning (also: --format json)
 ```
 
 | Option | |
