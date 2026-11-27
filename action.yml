@@ -44,11 +44,11 @@ runs:
         [ -n "$AXL_CONFIG" ] && args+=(--config "$AXL_CONFIG")
         if [ -n "$AXL_URL" ]; then target=("$AXL_URL"); else read -r -a cmd <<< "$AXL_CMD"; target=(-- "${cmd[@]}"); fi
         if [ "$AXL_SARIF" = "true" ]; then
-          npx --yes "mcp-ax-lint@$AXL_VERSION" "${args[@]}" --format sarif --fail-on never "${target[@]}" > ax-lint.sarif || true
+          npx --yes --package "mcp-ax-lint@$AXL_VERSION" ax-lint "${args[@]}" --format sarif --fail-on never "${target[@]}" > ax-lint.sarif.tmp && mv ax-lint.sarif.tmp ax-lint.sarif || rm -f ax-lint.sarif.tmp
         fi
-        npx --yes "mcp-ax-lint@$AXL_VERSION" "${args[@]}" --fail-on "$AXL_FAIL" "${target[@]}"
-    - if: ${{ always() && inputs.sarif == 'true' }}
-      uses: github/codeql-action/upload-sarif@v3
+        npx --yes --package "mcp-ax-lint@$AXL_VERSION" ax-lint "${args[@]}" --fail-on "$AXL_FAIL" "${target[@]}"
+    - if: ${{ always() && inputs.sarif == 'true' && hashFiles('ax-lint.sarif') != '' }}
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ax-lint.sarif
         category: ax-lint
