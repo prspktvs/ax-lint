@@ -1,0 +1,96 @@
+{
+  "_comment": "Ground truth for the fixtures: the findings ax-lint must report as [rule, tool], and nothing else at warn or error. Tool is null for server-wide findings. Probes run with --probe-tools on all four bad tools.",
+  "bad": {
+    "static": [
+      [
+        "S1",
+        "searchRefunds"
+      ],
+      [
+        "S1",
+        "get_order"
+      ],
+      [
+        "S1",
+        "list_orders"
+      ],
+      [
+        "S1",
+        "issueRefund"
+      ],
+      [
+        "S4",
+        "issueRefund"
+      ],
+      [
+        "S6",
+        "issueRefund"
+      ],
+      [
+        "T3",
+        "searchRefunds"
+      ],
+      [
+        "T3",
+        "get_order"
+      ],
+      [
+        "T3",
+        "list_orders"
+      ],
+      [
+        "T4",
+        "searchRefunds"
+      ],
+      [
+        "T4",
+        "get_order"
+      ],
+      [
+        "T4",
+        "issueRefund"
+      ],
+      [
+        "R1",
+        "searchRefunds"
+      ],
+      [
+        "R1",
+        "list_orders"
+      ],
+      [
+        "H06-1",
+        null
+      ],
+      [
+        "H06-2",
+        null
+      ]
+    ],
+    "probe": [
+      [
+        "E2",
+        "searchRefunds"
+      ],
+      [
+        "E1",
+        "issueRefund"
+      ],
+      [
+        "R2",
+        "list_orders"
+      ],
+      [
+        "E1",
+        "get_order"
+      ]
+    ]
+  },
+  "good": {
+    "static": [],
+    "probe": []
+  },
+  "_notes": [
+    "T3 is not expected on issueRefund: its description has 9 words, so the length rule passes it. The planted problem there (amount in cents, undocumented) is caught by T4, which covers required arguments of any type."
+  ]
+}

@@ -1,0 +1,54 @@
+name: ax-lint
+description: Check an MCP server's tools against the AX Field Guide's heuristics. Findings with evidence, no score.
+branding:
+  icon: check-square
+  color: gray-dark
+inputs:
+  url:
+    description: URL of a Streamable HTTP MCP server. Use this or `command`.
+    required: false
+  command:
+    description: Command that starts a stdio MCP server, e.g. "node dist/server.js".
+    required: false
+  probe:
+    description: Also call read-only tools with crafted arguments. Only for servers you own.
+    default: "false"
+  fail-on:
+    description: Fail the step on findings at this level or worse (error, warn, info, never).
+    default: error
+  config:
+    description: Path to an .ax-lint.json with ignored rules.
+    required: false
+  sarif:
+    description: Upload findings to GitHub code scanning.
+    default: "true"
+  version:
+    description: ax-lint version to run.
+    default: "0.1"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        AXL_URL: ${{ inputs.url }}
+        AXL_CMD: ${{ inputs.command }}
+        AXL_PROBE: ${{ inputs.probe }}
+        AXL_FAIL: ${{ inputs.fail-on }}
+        AXL_CONFIG: ${{ inputs.config }}
+        AXL_SARIF: ${{ inputs.sarif }}
+        AXL_VERSION: ${{ inputs.version }}
+      run: |
+        set -uo pipefail
+        args=()
+        [ "$AXL_PROBE" = "true" ] && args+=(--probe)
+        [ -n "$AXL_CONFIG" ] && args+=(--config "$AXL_CONFIG")
+        if [ -n "$AXL_URL" ]; then target=("$AXL_URL"); else read -r -a cmd <<< "$AXL_CMD"; target=(-- "${cmd[@]}"); fi
+        if [ "$AXL_SARIF" = "true" ]; then
+          npx --yes "ax-lint@$AXL_VERSION" "${args[@]}" --format sarif --fail-on never "${target[@]}" > ax-lint.sarif || true
+        fi
+        npx --yes "ax-lint@$AXL_VERSION" "${args[@]}" --fail-on "$AXL_FAIL" "${target[@]}"
+    - if: ${{ always() && inputs.sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ax-lint.sarif
+        category: ax-lint

@@ -1,0 +1,48 @@
+{
+  "name": "ax-lint",
+  "version": "0.1.0",
+  "description": "Check an MCP server's tools against the AX Field Guide's 15 heuristics: findings with evidence, no score.",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "eval": "npm run build && node dist/eval/run.js",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "lint",
+    "ai-agents",
+    "agent-experience",
+    "tool-design"
+  ],
+  "author": "Spektiv (https://spektiv.io)",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.4.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@types/node": "^22.20.5",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "ax-lint": "dist/src/cli.js"
+  },
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "homepage": "https://github.com/prspktvs/ax-lint",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prspktvs/ax-lint.git"
+  }
+}
