@@ -1,6 +1,6 @@
 {
   "name": "mcp-ax-lint",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Check an MCP server's tools against AX Rules v1 and the AX Field Guide: findings with evidence and severity, no score.",
   "scripts": {
     "build": "tsc -p .",
