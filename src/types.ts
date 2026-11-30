@@ -3,12 +3,16 @@
 
 export type Level = "error" | "warn" | "info";
 
+/** Fixed per rule by AX Rules v1. */
+export type Severity = "Critical" | "High" | "Medium" | "Low";
+
 export type Finding = {
-  /** Rule id, e.g. "R1" or "SPEC-1". Shares ids with mcp-sauna's rules where they overlap. */
+  /** AX Rules v1 id, e.g. "R1" or "SPEC-1" (spektiv.io/tools/rules), shared with mcp-sauna. */
   rule: string;
   /** Field Guide heuristic code, e.g. "H-02". */
   heuristic: string;
   level: Level;
+  severity: Severity;
   /** The tool the finding is about; absent for server-wide findings. */
   tool?: string;
   message: string;
@@ -50,4 +54,13 @@ export type ServerSnapshot = {
   instructions?: string;
   era?: "modern" | "legacy";
   tools: Tool[];
+};
+
+/** A check that applied but did not run or did not finish. A skipped check is never a pass. */
+export type Skip = { rules: string[]; tool?: string; reason: string };
+
+export type Summary = {
+  label: "Do not ship" | "Fix before production" | "Fix soon" | "Polish" | "No findings in scope";
+  coverage: "complete" | "incomplete";
+  skipped: Skip[];
 };

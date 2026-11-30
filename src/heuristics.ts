@@ -1,4 +1,4 @@
-/* The AX Field Guide's 15 heuristics (spektiv.io/field-guide, CC BY 4.0). Every finding links to one. */
+/* The AX Field Guide's 16 heuristics (spektiv.io/field-guide, CC BY 4.0). Every finding links to one. */
 
 export const HEURISTICS: Record<string, { title: string; url: string }> = Object.fromEntries(
   (
@@ -18,6 +18,7 @@ export const HEURISTICS: Record<string, { title: string; url: string }> = Object
       ["H-13", "Explicit Trust Boundaries", "explicit-trust-boundaries"],
       ["H-14", "Memory Metabolism", "memory-metabolism"],
       ["H-15", "Temporal Proprioception & Verification Gates", "temporal-proprioception"],
+      ["H-16", "Calibrated Discovery", "calibrated-discovery"],
     ] as const
   ).map(([code, title, slug]) => [code, { title, url: `https://spektiv.io/field-guide/heuristics/${slug}` }])
 );

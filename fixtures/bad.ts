@@ -10,8 +10,8 @@ const text = (t: string, isError = false) => ({ content: [{ type: "text" as cons
 
 const server = new McpServer({ name: "support-desk-bad", version: "1.0.0" });
 
-// Planted: camelCase name among snake_case (H06-1), orderId vs order_id (H06-2), no annotations (S1), short description (T3),
-// undocumented required string (T4), "search" with no limit (R1), and a silent 30-day window that returns a bare [] (E2).
+// Planted: camelCase name among snake_case (T7), orderId vs order_id (T8), no annotations (S1), short description (T3),
+// undocumented required string (T4), "search" with no limit (R1), and a silent 30-day window that returns a bare [] (E3).
 server.registerTool("searchRefunds", { description: "Search refunds.", inputSchema: z.object({ orderId: z.string() }) }, async ({ orderId }) => {
   const since = daysBefore(TODAY, 30);
   return text(JSON.stringify(refunds.filter((r) => r.order_id === orderId && r.date >= since)));

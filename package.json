@@ -1,7 +1,7 @@
 {
   "name": "mcp-ax-lint",
-  "version": "0.1.0",
-  "description": "Check an MCP server's tools against the AX Field Guide's 15 heuristics: findings with evidence, no score.",
+  "version": "0.2.0",
+  "description": "Check an MCP server's tools against AX Rules v1 and the AX Field Guide: findings with evidence and severity, no score.",
   "scripts": {
     "build": "tsc -p .",
     "test": "npm run build && node --test dist/test/*.test.js",
