@@ -24,7 +24,7 @@ inputs:
     default: "true"
   version:
     description: ax-lint version to run.
-    default: "0.1"
+    default: "0.2"
 runs:
   using: composite
   steps:

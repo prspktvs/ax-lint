@@ -1,0 +1,28 @@
+# Publishes mcp-ax-lint to npm with trusted publishing (OIDC): no npm token is stored anywhere.
+# Runs on version tags only (v0.2.0, v1.0.0), not on the moving action tag v0.
+# npm side: package settings → Trusted publishing → GitHub Actions, prspktvs / ax-lint / publish.yml,
+# with direct `npm publish` allowed. Docs: https://docs.npmjs.com/trusted-publishers
+name: publish
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+      - run: npm install -g npm@latest # trusted publishing needs npm 11.5.1+
+      - name: Tag matches package.json version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run build --if-present
+      - run: npm test
+      - run: npm publish --access public
