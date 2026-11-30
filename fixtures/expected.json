@@ -59,17 +59,17 @@
         "list_orders"
       ],
       [
-        "H06-1",
+        "T7",
         null
       ],
       [
-        "H06-2",
+        "T8",
         null
       ]
     ],
     "probe": [
       [
-        "E2",
+        "E3",
         "searchRefunds"
       ],
       [

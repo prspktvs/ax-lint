@@ -3,7 +3,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { CallResult } from "./probes.js";
 import type { ServerSnapshot, Tool } from "./types.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export type Target = { url: string } | { command: string; args: string[] };
 

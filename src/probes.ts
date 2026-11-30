@@ -1,4 +1,5 @@
-import type { Finding, JsonSchema, Tool } from "./types.js";
+import { finding, PROBE_RULES } from "./axrules.js";
+import type { Finding, JsonSchema, Skip, Tool } from "./types.js";
 
 /* Probes (tier 2): real calls with crafted arguments. Opt-in (--probe), meant for servers you own.
    Only tools annotated readOnlyHint: true are ever called, unless the caller passes an explicit allow-list. */
@@ -43,15 +44,19 @@ function sample(p: JsonSchema): unknown {
   return undefined;
 }
 
-export async function runProbes(tools: Tool[], call: Caller, allow?: Set<string>): Promise<Finding[]> {
+/** Runs the probes. Checks that apply but can't run are pushed to `skipped` (when given), so the report can say so. */
+export async function runProbes(tools: Tool[], call: Caller, allow?: Set<string>, skipped: Skip[] = []): Promise<Finding[]> {
   const out: Finding[] = [];
   const callable = tools.filter((t) => (allow ? allow.has(t.name) : t.annotations?.readOnlyHint === true));
+  for (const t of tools)
+    if (!callable.includes(t))
+      skipped.push({ rules: [...PROBE_RULES], tool: t.name, reason: allow ? "not in --probe-tools" : "not annotated readOnlyHint: true and not in --probe-tools" });
 
   for (const t of callable) {
     const props = Object.entries(t.inputSchema?.properties ?? {});
     const required = new Set(t.inputSchema?.required ?? []);
 
-    /* E2 / H-02: a query that can't match. A good answer says what was searched. */
+    /* E3 / H-02: a query that can't match. A good answer says what was searched. */
     const q = props.find(([k, p]) => QUERYISH.test(k) && (p.type === "string" || p.type === undefined));
     if (q) {
       const args: Record<string, unknown> = { [q[0]]: NO_MATCH };
@@ -67,11 +72,12 @@ export async function runProbes(tools: Tool[], call: Caller, allow?: Set<string>
           const r = await call(t.name, args);
           const text = textOf(r);
           if (!r.isError && bareEmpty(text) && !text.includes(NO_MATCH) && !SCOPE_WORDS.test(text))
-            out.push({ rule: "E2", heuristic: "H-02", level: "warn", tool: t.name, message: "An empty result says nothing about what was searched, so the agent can't tell 'none exist' from 'wrong scope' or 'search failed'.", evidence: `${t.name}(${JSON.stringify(args)}) → ${JSON.stringify(text.slice(0, 80))}`, fix: "Return the match count, the scope and filters applied (including defaults like date windows), and where else to look." });
+            out.push(finding({ rule: "E3", heuristic: "H-02", tool: t.name, message: "An empty result says nothing about what was searched, so the agent can't tell 'none exist' from 'wrong scope' or 'search failed'.", evidence: `${t.name}(${JSON.stringify(args)}) → ${JSON.stringify(text.slice(0, 80))}`, fix: "Return the match count, the scope and filters applied (including defaults like date windows), and where else to look." }));
         } catch {
-          /* a protocol error on a valid-looking call is not this rule's concern */
+          /* a protocol error on a valid-looking call is not this rule's concern, but the check didn't finish */
+          skipped.push({ rules: ["E3"], tool: t.name, reason: "the no-match call failed with a protocol error" });
         }
-      }
+      } else skipped.push({ rules: ["E3"], tool: t.name, reason: "couldn't build safe values for the other required arguments" });
     }
 
     /* E1 / H-11: an invalid argument. A good error names the valid values or the next call. */
@@ -84,9 +90,9 @@ export async function runProbes(tools: Tool[], call: Caller, allow?: Set<string>
         const r = await call(t.name, bad);
         const text = textOf(r);
         if (r.isError && !steers(text))
-          out.push({ rule: "E1", heuristic: "H-11", level: "warn", tool: t.name, message: "The error doesn't say what was wrong or what a valid call looks like, so the agent retries blindly.", evidence: `${t.name}(${JSON.stringify(bad)}) → ${JSON.stringify(text.slice(0, 120))}`, fix: "Name the bad argument, the valid values (or format), and the corrected call." });
+          out.push(finding({ rule: "E1", heuristic: "H-11", tool: t.name, message: "The error doesn't say what was wrong or what a valid call looks like, so the agent retries blindly.", evidence: `${t.name}(${JSON.stringify(bad)}) → ${JSON.stringify(text.slice(0, 120))}`, fix: "Name the bad argument, the valid values (or format), and the corrected call." }));
       } catch (e) {
-        out.push({ rule: "SPEC-4", heuristic: "H-11", level: "info", tool: t.name, message: "Invalid arguments came back as a protocol error. MCP 2026-07-28 treats input validation failures as tool errors (isError), which the model can see and act on.", evidence: `${t.name}(${JSON.stringify(bad)}) threw: ${String((e as Error).message).slice(0, 120)}`, fix: "Return validation failures as a tool result with `isError: true` and a steering message." });
+        out.push(finding({ rule: "SPEC-3", heuristic: "H-11", tool: t.name, message: "Invalid arguments came back as a protocol error. MCP 2026-07-28 treats input validation failures as tool errors (isError), which the model can see and act on.", evidence: `${t.name}(${JSON.stringify(bad)}) threw: ${String((e as Error).message).slice(0, 120)}`, fix: "Return validation failures as a tool result with `isError: true` and a steering message." }));
       }
     }
 
@@ -108,7 +114,7 @@ export async function runProbes(tools: Tool[], call: Caller, allow?: Set<string>
           const r = await call(t.name, args);
           const text = textOf(r);
           if (r.isError && !steers(text))
-            out.push({ rule: "E1", heuristic: "H-11", level: "warn", tool: t.name, message: "An unknown id gets an error that doesn't say what was wrong or how to find a valid id.", evidence: `${t.name}(${JSON.stringify(args)}) → ${JSON.stringify(text.slice(0, 120))}`, fix: "Say the id wasn't found, what valid ids look like, and which tool lists them." });
+            out.push(finding({ rule: "E1", heuristic: "H-11", tool: t.name, message: "An unknown id gets an error that doesn't say what was wrong or how to find a valid id.", evidence: `${t.name}(${JSON.stringify(args)}) → ${JSON.stringify(text.slice(0, 120))}`, fix: "Say the id wasn't found, what valid ids look like, and which tool lists them." }));
         } catch {
           /* protocol errors are reported by the invalid-argument probe */
         }
@@ -120,11 +126,12 @@ export async function runProbes(tools: Tool[], call: Caller, allow?: Set<string>
       try {
         const r = await call(t.name, {});
         const text = textOf(r);
-        const tok = Math.ceil(text.length / 4);
+        const bytes = Buffer.byteLength(text, "utf8");
+        const tok = Math.ceil(bytes / 4);
         if (!r.isError && tok > 5000)
-          out.push({ rule: "R2", heuristic: "H-03", level: "warn", tool: t.name, message: `A default call returns about ${tok} tokens. Every one of them stays in the agent's context.`, evidence: `${t.name}({}) → ${text.length} characters`, fix: "Return a summary or the first page by default, with a handle or cursor to get more." });
+          out.push(finding({ rule: "R2", heuristic: "H-03", tool: t.name, message: `A default call returns about ${tok} tokens. Every one of them stays in the agent's context.`, evidence: `${t.name}({}) → ${bytes} UTF-8 bytes; ≈${tok} tokens (estimate: bytes / 4)`, fix: "Return a summary or the first page by default, with a handle or cursor to get more." }));
       } catch {
-        /* ignore */
+        skipped.push({ rules: ["R2"], tool: t.name, reason: "the default call failed with a protocol error" });
       }
     }
   }

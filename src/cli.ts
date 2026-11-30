@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
+import { applyIgnores } from "./config.js";
 import { connect, type Target } from "./connect.js";
 import { runProbes } from "./probes.js";
-import { json, sarif, text } from "./report.js";
+import { json, sarif, summarize, text } from "./report.js";
 import { staticRules } from "./rules.js";
-import type { Finding, Level } from "./types.js";
+import type { Level, Skip } from "./types.js";
 
 const HELP = `ax-lint: check an MCP server's tools against the AX Field Guide (spektiv.io/field-guide)
 
@@ -18,6 +19,8 @@ Options:
   --format text|json|sarif   Output format (default text)
   --fail-on error|warn|info|never   Exit 1 if a finding at this level or worse exists (default error)
   --config <file>      JSON: { "ignore": { "RULE": "reason" | { "tools": [...], "reason": "..." } } }
+
+Rule ids follow AX Rules v1: https://spektiv.io/tools/rules
 `;
 
 function parse(argv: string[]) {
@@ -40,16 +43,6 @@ function parse(argv: string[]) {
   };
 }
 
-type Ignore = Record<string, string | { tools?: string[]; reason: string }>;
-function applyIgnores(fs: Finding[], ignore: Ignore = {}): Finding[] {
-  return fs.filter((f) => {
-    const rule = ignore[f.rule];
-    if (!rule) return true;
-    if (typeof rule === "string" || !rule.tools) return false;
-    return !(f.tool && rule.tools.includes(f.tool));
-  });
-}
-
 async function main() {
   const o = parse(process.argv.slice(2));
   if (o.help || !o.target) {
@@ -59,9 +52,11 @@ async function main() {
   const session = await connect(o.target);
   try {
     let findings = staticRules(session.snapshot);
-    if (o.probe) findings.push(...(await runProbes(session.snapshot.tools, session.call, o.probeTools ? new Set(o.probeTools) : undefined)));
+    const skipped: Skip[] = [];
+    if (o.probe) findings.push(...(await runProbes(session.snapshot.tools, session.call, o.probeTools ? new Set(o.probeTools) : undefined, skipped)));
     if (o.config) findings = applyIgnores(findings, JSON.parse(readFileSync(o.config, "utf8")).ignore);
-    const out = o.format === "json" ? json(session.snapshot, findings) : o.format === "sarif" ? sarif(session.snapshot, findings, o.config) : text(session.snapshot, findings, o.probe);
+    const sum = summarize(findings, skipped, o.probe);
+    const out = o.format === "json" ? json(session.snapshot, findings, sum) : o.format === "sarif" ? sarif(session.snapshot, findings, sum, o.config) : text(session.snapshot, findings, o.probe, sum);
     console.log(out);
     const rank = { error: 0, warn: 1, info: 2 } as const;
     const failed = o.failOn !== "never" && findings.some((f) => rank[f.level] <= rank[o.failOn as Level]);
